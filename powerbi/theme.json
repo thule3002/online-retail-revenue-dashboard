@@ -1,0 +1,23 @@
+{
+  "name": "Blush Analytics",
+  "dataColors": ["#A0585E", "#C98B8D", "#6A5F62", "#E3B7B0", "#2F2A2C", "#B07A5A", "#8C9AA6", "#D8C3A5"],
+  "background": "#FFFFFF",
+  "foreground": "#2F2A2C",
+  "tableAccent": "#A0585E",
+  "good": "#5B6C8F",
+  "neutral": "#C98B8D",
+  "bad": "#A0585E",
+  "maximum": "#A0585E",
+  "center": "#E3B7B0",
+  "minimum": "#FBF6F3",
+  "textClasses": {
+    "callout": { "fontSize": 26, "fontFace": "Segoe UI Semibold", "color": "#2F2A2C" },
+    "title":   { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#2F2A2C" },
+    "header":  { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#2F2A2C" },
+    "label":   { "fontSize": 10, "fontFace": "Segoe UI", "color": "#6A5F62" }
+  },
+  "visualStyles": {
+    "page": { "*": { "background": [{ "color": { "solid": { "color": "#FBF6F3" } }, "transparency": 0 }] } },
+    "*": { "*": { "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }] } }
+  }
+}

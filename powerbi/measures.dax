@@ -1,0 +1,197 @@
+// =====================================================================
+//  Online Retail Revenue Dashboard - DAX measures
+//  Create a blank table called _Measures (Home > Enter data > Load),
+//  then add each measure below with Modeling > New measure.
+//  Fiscal year runs December to November (dim_date[FiscalYear]).
+// =====================================================================
+
+// ---------- 1. Core sales (table: fact_orders, one row per invoice) ----------
+Gross Sales =
+CALCULATE ( SUM ( fact_orders[Revenue] ), fact_orders[OrderType] = "Sale" )
+
+Cancelled Sales =
+- CALCULATE ( SUM ( fact_orders[Revenue] ), fact_orders[OrderType] = "Cancellation" )
+
+Net Sales =
+[Gross Sales] - [Cancelled Sales]
+
+Cancellation Rate =
+DIVIDE ( [Cancelled Sales], [Gross Sales] )
+
+Orders =
+CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[OrderType] = "Sale" )
+
+Avg Order Value =
+DIVIDE ( [Gross Sales], [Orders] )
+
+Units Sold =
+CALCULATE ( SUM ( fact_orders[Units] ), fact_orders[OrderType] = "Sale" )
+
+Customers =
+CALCULATE (
+    DISTINCTCOUNT ( fact_orders[CustomerKey] ),
+    fact_orders[OrderType] = "Sale",
+    fact_orders[CustomerKey] <> 0          // 0 = guest checkout, no customer ID
+)
+
+Orders per Customer =
+DIVIDE ( CALCULATE ( [Orders], fact_orders[CustomerKey] <> 0 ), [Customers] )
+
+// ---------- 2. Year over year (needs dim_date marked as the date table) ----------
+Gross Sales PY =
+CALCULATE ( [Gross Sales], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+Sales YoY % =
+IF ( NOT ISBLANK ( [Gross Sales PY] ), DIVIDE ( [Gross Sales] - [Gross Sales PY], [Gross Sales PY] ) )
+
+Orders PY =
+CALCULATE ( [Orders], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+Orders YoY % =
+IF ( NOT ISBLANK ( [Orders PY] ), DIVIDE ( [Orders] - [Orders PY], [Orders PY] ) )
+
+Avg Order Value PY =
+CALCULATE ( [Avg Order Value], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+AOV YoY % =
+IF ( NOT ISBLANK ( [Avg Order Value PY] ), DIVIDE ( [Avg Order Value] - [Avg Order Value PY], [Avg Order Value PY] ) )
+
+Customers PY =
+CALCULATE ( [Customers], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+Customers YoY % =
+IF ( NOT ISBLANK ( [Customers PY] ), DIVIDE ( [Customers] - [Customers PY], [Customers PY] ) )
+
+Cancellation Rate PY =
+CALCULATE ( [Cancellation Rate], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+// ---------- 3. Seasonality ----------
+Peak Season Sales =
+CALCULATE ( [Gross Sales], dim_date[Season] = "Peak (Sep-Nov)" )
+
+Peak Season Share =
+DIVIDE ( [Peak Season Sales], CALCULATE ( [Gross Sales], REMOVEFILTERS ( dim_date[Season] ) ) )
+
+// ---------- 4. Customers and retention ----------
+Registered Sales =
+CALCULATE ( [Gross Sales], fact_orders[CustomerKey] <> 0 )
+
+Share of Registered Sales =
+DIVIDE ( [Registered Sales], CALCULATE ( [Registered Sales], REMOVEFILTERS ( dim_customer ) ) )
+
+Share of Customers =
+DIVIDE ( [Customers], CALCULATE ( [Customers], REMOVEFILTERS ( dim_customer ) ) )
+
+Retained Customers =
+VAR CurrentCustomers =
+    CALCULATETABLE ( VALUES ( fact_orders[CustomerKey] ),
+        fact_orders[OrderType] = "Sale", fact_orders[CustomerKey] <> 0 )
+VAR PriorCustomers =
+    CALCULATETABLE ( VALUES ( fact_orders[CustomerKey] ),
+        SAMEPERIODLASTYEAR ( dim_date[Date] ),
+        fact_orders[OrderType] = "Sale", fact_orders[CustomerKey] <> 0 )
+RETURN
+    COUNTROWS ( INTERSECT ( CurrentCustomers, PriorCustomers ) )
+
+Retention Rate =
+DIVIDE ( [Retained Customers], [Customers PY] )
+
+New Customers =
+VAR CurrentCustomers =
+    CALCULATETABLE ( VALUES ( fact_orders[CustomerKey] ),
+        fact_orders[OrderType] = "Sale", fact_orders[CustomerKey] <> 0 )
+VAR PriorCustomers =
+    CALCULATETABLE ( VALUES ( fact_orders[CustomerKey] ),
+        SAMEPERIODLASTYEAR ( dim_date[Date] ),
+        fact_orders[OrderType] = "Sale", fact_orders[CustomerKey] <> 0 )
+RETURN
+    IF ( NOT ISEMPTY ( PriorCustomers ), COUNTROWS ( EXCEPT ( CurrentCustomers, PriorCustomers ) ) )
+
+Top 10% Customer Share =
+VAR CustomerSales =
+    FILTER (
+        ADDCOLUMNS ( VALUES ( dim_customer[CustomerKey] ), "@Sales", [Registered Sales] ),
+        [@Sales] > 0 && dim_customer[CustomerKey] <> 0 )
+VAR NumTop = INT ( COUNTROWS ( CustomerSales ) * 0.1 )
+RETURN
+    DIVIDE ( SUMX ( TOPN ( NumTop, CustomerSales, [@Sales], DESC ), [@Sales] ),
+             SUMX ( CustomerSales, [@Sales] ) )
+
+Sales at Risk =
+CALCULATE ( [Gross Sales], dim_customer[Segment] = "At Risk" )
+
+// ---------- 5. Products (table: fact_product_month, product x month) ----------
+Product Gross Sales =
+SUM ( fact_product_month[GrossSales] )
+
+Product Cancelled Sales =
+SUM ( fact_product_month[CancelledSales] )
+
+Product Net Sales =
+[Product Gross Sales] - [Product Cancelled Sales]
+
+Product Units =
+SUM ( fact_product_month[UnitsSold] )
+
+Product Cancellation Rate =
+DIVIDE ( [Product Cancelled Sales], [Product Gross Sales] )
+
+Product Rank =
+IF ( ISINSCOPE ( dim_product[Product] ),
+     RANKX ( ALLSELECTED ( dim_product[Product] ), [Product Net Sales], , DESC, DENSE ) )
+
+Cumulative Share of Sales =
+VAR CurrentSales = [Product Net Sales]
+VAR AllProducts  = ALLSELECTED ( dim_product[Product] )
+VAR TotalSales   = CALCULATE ( [Product Net Sales], AllProducts )
+VAR RunningSales =
+    SUMX ( FILTER ( AllProducts, [Product Net Sales] >= CurrentSales ), [Product Net Sales] )
+RETURN
+    IF ( ISINSCOPE ( dim_product[Product] ), DIVIDE ( RunningSales, TotalSales ) )
+
+Products Selling =
+COUNTROWS ( FILTER ( VALUES ( dim_product[Product] ), [Product Net Sales] > 0 ) )
+
+Products for 80% of Sales =
+VAR ProductSales =
+    FILTER ( ADDCOLUMNS ( ALLSELECTED ( dim_product[Product] ), "@Sales", [Product Net Sales] ), [@Sales] > 0 )
+VAR TotalSales = SUMX ( ProductSales, [@Sales] )
+VAR WithRunning =
+    ADDCOLUMNS ( ProductSales, "@Running",
+        VAR ThisSales = [@Sales]
+        RETURN SUMX ( FILTER ( ProductSales, [@Sales] >= ThisSales ), [@Sales] ) )
+RETURN
+    COUNTROWS ( FILTER ( WithRunning, [@Running] < 0.8 * TotalSales ) ) + 1
+
+% of Products for 80% of Sales =
+DIVIDE ( [Products for 80% of Sales], [Products Selling] )
+
+
+// ---------- 6. KPI labels (text versions for the new Card visual) ----------
+// The new Card visual forces auto units ($10M). These FORMAT() measures show
+// exact values ($9,632,333) on the KPI cards. Display folder: "KPI labels".
+
+Total Sales = FORMAT ( [Gross Sales], "$#,0" )
+
+Total Orders = FORMAT ( [Orders], "#,0" )
+
+Total Customers = FORMAT ( [Customers], "#,0" )
+
+Repeat Customers = FORMAT ( [Retained Customers], "#,0" )
+
+First-time Customers = FORMAT ( [New Customers], "#,0" )
+
+Revenue at Risk = FORMAT ( [Sales at Risk], "$#,0" )
+
+International Share =
+FORMAT ( DIVIDE ( CALCULATE ( [Gross Sales], dim_country[Market] <> "Domestic (UK)" ), [Gross Sales] ), "0.0%" )
+
+International Growth =
+FORMAT ( CALCULATE ( [Sales YoY %], dim_country[Market] <> "Domestic (UK)" ), "+0.0%;-0.0%" )
+
+UK Growth =
+FORMAT ( CALCULATE ( [Sales YoY %], dim_country[Market] = "Domestic (UK)" ), "+0.0%;-0.0%" )
+
+Products Sold = FORMAT ( [Products Selling], "#,0" )
+
+Products Driving 80% = FORMAT ( [Products for 80% of Sales], "#,0" )
