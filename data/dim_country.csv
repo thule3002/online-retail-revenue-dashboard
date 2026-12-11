@@ -1,0 +1,44 @@
+CountryKey,Country,Region,Market
+1,Australia,Asia-Pacific,International
+2,Austria,Europe,International
+3,Bahrain,Middle East & Africa,International
+4,Belgium,Europe,International
+5,Bermuda,Americas,International
+6,Brazil,Americas,International
+7,Canada,Americas,International
+8,Channel Islands,Europe,International
+9,Cyprus,Europe,International
+10,Czech Republic,Europe,International
+11,Denmark,Europe,International
+12,EIRE,Europe,International
+13,European Community,Europe,International
+14,Finland,Europe,International
+15,France,Europe,International
+16,Germany,Europe,International
+17,Greece,Europe,International
+18,Hong Kong,Asia-Pacific,International
+19,Iceland,Europe,International
+20,Israel,Middle East & Africa,International
+21,Italy,Europe,International
+22,Japan,Asia-Pacific,International
+23,Korea,Asia-Pacific,International
+24,Lebanon,Middle East & Africa,International
+25,Lithuania,Europe,International
+26,Malta,Europe,International
+27,Netherlands,Europe,International
+28,Nigeria,Middle East & Africa,International
+29,Norway,Europe,International
+30,Poland,Europe,International
+31,Portugal,Europe,International
+32,RSA,Middle East & Africa,International
+33,Saudi Arabia,Middle East & Africa,International
+34,Singapore,Asia-Pacific,International
+35,Spain,Europe,International
+36,Sweden,Europe,International
+37,Switzerland,Europe,International
+38,Thailand,Asia-Pacific,International
+39,USA,Americas,International
+40,United Arab Emirates,Middle East & Africa,International
+41,United Kingdom,United Kingdom,Domestic (UK)
+42,Unspecified,Other / Unspecified,International
+43,West Indies,Americas,International
